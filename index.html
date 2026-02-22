@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GymApp v3">
+<title>GymApp v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0a; --card:#141414; --card2:#1c1c1c;
+  --accent:#e8ff47; --accent2:#ff5c3a; --green:#7fff7f; --blue:#47b8ff; --purple:#c084fc;
+  --text:#f0f0f0; --muted:#666; --border:#242424;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.5;min-height:100vh;overflow-x:hidden;}
+
+/* HEADER */
+.app-header{position:sticky;top:0;z-index:100;background:rgba(10,10,10,0.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:2px solid var(--accent);padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.app-title{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;color:var(--accent);line-height:1;}
+.app-sub{font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+.header-right{display:flex;align-items:center;gap:8px;}
+.phase-badge{padding:4px 10px;border-radius:20px;font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:1px;white-space:nowrap;}
+.phase-hyp{background:rgba(232,255,71,.15);color:var(--accent);border:1px solid rgba(232,255,71,.4);}
+.phase-str{background:rgba(255,92,58,.15);color:var(--accent2);border:1px solid rgba(255,92,58,.4);}
+
+/* SYNC BUTTON */
+.sync-btn{display:flex;align-items:center;gap:5px;background:rgba(71,184,255,.1);border:1px solid rgba(71,184,255,.3);color:var(--blue);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:700;padding:5px 10px;border-radius:20px;cursor:pointer;letter-spacing:.5px;transition:all .2s;white-space:nowrap;}
+.sync-btn:active{background:rgba(71,184,255,.25);}
+.sync-btn.syncing{opacity:.6;pointer-events:none;}
+.sync-btn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:#1c1c1c;border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:600;padding:10px 18px;border-radius:20px;z-index:999;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:var(--green);color:var(--green);}
+.toast.error{border-color:var(--accent2);color:var(--accent2);}
+
+/* TOP TABS (DAY + STATS) */
+.main-tabs{display:flex;gap:0;background:var(--card2);border-bottom:1px solid var(--border);}
+.main-tab{flex:1;padding:10px 6px;text-align:center;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1px;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+.main-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* DAY TABS */
+.day-tabs{display:flex;gap:5px;padding:10px 12px;overflow-x:auto;scrollbar-width:none;background:var(--bg);border-bottom:1px solid var(--border);}
+.day-tabs::-webkit-scrollbar{display:none;}
+.day-tab{flex-shrink:0;background:var(--card);border:1.5px solid var(--border);border-radius:10px;padding:6px 12px;cursor:pointer;transition:all .2s;text-align:center;min-width:56px;}
+.day-tab .tab-num{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--muted);line-height:1;transition:color .2s;}
+.day-tab .tab-label{font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:1px;transition:color .2s;}
+.day-tab.active{background:var(--accent);border-color:var(--accent);}
+.day-tab.active .tab-num,.day-tab.active .tab-label{color:#000;}
+.day-tab.rest-tab.active{background:var(--green);border-color:var(--green);}
+
+/* CONTENT */
+.content{padding:14px 12px 120px;}
+.view{display:none;}
+.view.active{display:block;}
+.day-panel{display:none;animation:fadeIn .2s ease;}
+.day-panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+/* PERIODISERING BANNER */
+.period-banner{border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:14px;}
+.period-hyp{background:rgba(232,255,71,.06);border:1px solid rgba(232,255,71,.2);}
+.period-str{background:rgba(255,92,58,.06);border:1px solid rgba(255,92,58,.2);}
+.period-icon{font-size:28px;flex-shrink:0;}
+.period-title{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;}
+.period-title.hyp{color:var(--accent);}
+.period-title.str{color:var(--accent2);}
+.period-desc{font-size:12px;color:var(--muted);line-height:1.5;margin-top:2px;}
+.period-week{font-size:10px;margin-top:4px;font-weight:600;}
+.period-week.hyp{color:var(--accent);}
+.period-week.str{color:var(--accent2);}
+
+/* DAY HERO */
+.day-hero{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px;position:relative;overflow:hidden;}
+.day-hero::before{content:attr(data-day);position:absolute;right:-8px;top:-8px;font-family:'Bebas Neue',sans-serif;font-size:80px;color:rgba(255,255,255,.025);pointer-events:none;line-height:1;}
+.day-hero-num{font-family:'Bebas Neue',sans-serif;font-size:11px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;}
+.day-hero-title{font-family:'Bebas Neue',sans-serif;font-size:28px;line-height:1;margin-top:2px;}
+.day-hero-sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+.day-hero-pills{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px;}
+.pill{font-size:9px;font-weight:600;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;}
+.pill-accent{background:rgba(232,255,71,.1);color:var(--accent);border:1px solid rgba(232,255,71,.25);}
+.pill-orange{background:rgba(255,92,58,.1);color:var(--accent2);border:1px solid rgba(255,92,58,.25);}
+
+/* PROGRESS */
+.progress-bar-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:12px;}
+.progress-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+.progress-track{background:var(--border);border-radius:100px;height:6px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent) 0%,#b8ff00 100%);transition:width .4s ease;width:0%;}
+
+/* EXERCISE CARD */
+.exercise-card{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;overflow:hidden;transition:border-color .2s;}
+.exercise-card.done{border-color:rgba(127,255,127,.4);}
+.card-top{display:flex;align-items:stretch;}
+.card-svg{background:var(--card2);width:100px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--border);padding:8px 4px;}
+.card-svg svg{width:88px;height:88px;}
+.card-info{flex:1;padding:12px 12px 10px;}
+.card-name{font-weight:600;font-size:14px;line-height:1.2;margin-bottom:5px;}
+.card-sets-badge{display:inline-block;background:var(--accent);color:#000;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;margin-bottom:6px;}
+.card-muscle{font-size:9px;color:var(--accent2);border:1px solid var(--accent2);border-radius:4px;padding:1px 6px;display:inline-block;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.card-tip{font-size:11px;color:var(--muted);line-height:1.5;}
+
+/* WEIGHT + SET TRACKER */
+.card-tracker{border-top:1px solid var(--border);padding:10px 12px;}
+.week-selector{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.week-sel-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;flex-shrink:0;}
+.week-sel-btns{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;}
+.week-sel-btns::-webkit-scrollbar{display:none;}
+.week-btn{flex-shrink:0;font-size:10px;font-weight:600;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+.week-btn.active-week{background:rgba(232,255,71,.12);color:var(--accent);border-color:var(--accent);}
+
+.sets-rows{display:flex;flex-direction:column;gap:6px;}
+.set-row{display:flex;align-items:center;gap:8px;}
+.set-num{font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--muted);min-width:22px;}
+.weight-input{background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;font-weight:600;padding:6px 8px;width:70px;text-align:center;-moz-appearance:textfield;}
+.weight-input::-webkit-inner-spin-button,.weight-input::-webkit-outer-spin-button{-webkit-appearance:none;}
+.weight-input:focus{outline:none;border-color:var(--accent);}
+.weight-unit{font-size:11px;color:var(--muted);}
+.reps-done{font-size:11px;color:var(--muted);flex:1;text-align:right;}
+.set-check{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);background:transparent;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0;}
+.set-check.done-set{background:var(--accent);border-color:var(--accent);color:#000;}
+.set-check:not(.done-set){color:transparent;}
+
+/* PR BADGE */
+.pr-badge{display:inline-block;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(255,215,0,.15);color:gold;border:1px solid rgba(255,215,0,.4);margin-left:4px;}
+
+.card-bottom-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;}
+.yt-link{display:flex;align-items:center;gap:4px;color:#ff4444;font-size:10px;font-weight:600;text-decoration:none;padding:5px 8px;background:rgba(255,0,0,.08);border:1px solid rgba(255,0,0,.2);border-radius:7px;transition:background .2s;}
+.yt-link:active{background:rgba(255,0,0,.2);}
+.yt-link svg{width:10px;height:10px;fill:currentColor;}
+.last-weight{font-size:10px;color:var(--muted);}
+.last-weight span{color:var(--accent);}
+
+/* REST CARD */
+.rest-hero{background:#0a160a;border:1px solid #1c3a1c;border-radius:14px;padding:28px 20px;text-align:center;margin-bottom:14px;}
+.rest-icon{font-size:48px;margin-bottom:10px;}
+.rest-title{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--green);letter-spacing:1px;}
+.rest-text{font-size:13px;color:#5aaa5a;line-height:1.6;margin-top:8px;}
+
+/* ===== STATISTIK ===== */
+.stats-header{margin-bottom:16px;}
+.stats-title{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--accent);letter-spacing:1px;}
+.stats-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+.period-overview{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px;}
+.period-ov-title{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;color:var(--text);margin-bottom:12px;}
+.period-blocks{display:flex;gap:6px;flex-wrap:wrap;}
+.period-block{flex:1;min-width:80px;border-radius:10px;padding:10px 8px;text-align:center;}
+.pb-hyp{background:rgba(232,255,71,.08);border:1px solid rgba(232,255,71,.2);}
+.pb-str{background:rgba(255,92,58,.08);border:1px solid rgba(255,92,58,.2);}
+.pb-label{font-size:9px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.pb-hyp .pb-label{color:var(--accent);}
+.pb-str .pb-label{color:var(--accent2);}
+.pb-val{font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;}
+.pb-hyp .pb-val{color:var(--accent);}
+.pb-str .pb-val{color:var(--accent2);}
+.pb-desc{font-size:9px;color:var(--muted);margin-top:3px;}
+
+.stats-ex-selector{margin-bottom:12px;}
+.stats-ex-selector select{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 14px;-webkit-appearance:none;appearance:none;}
+.stats-ex-selector select:focus{outline:none;border-color:var(--accent);}
+
+.stats-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;}
+.stats-card-title{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;color:var(--muted);margin-bottom:12px;}
+
+/* CHART */
+.chart-wrap{position:relative;height:140px;margin-bottom:8px;}
+canvas.stat-chart{width:100%;height:100%;}
+.chart-empty{text-align:center;color:var(--muted);font-size:12px;padding:40px 0;}
+
+/* WEEKLY TABLE */
+.week-table{width:100%;border-collapse:collapse;font-size:12px;}
+.week-table th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;padding:4px 6px;text-align:left;border-bottom:1px solid var(--border);}
+.week-table td{padding:6px 6px;border-bottom:1px solid rgba(36,36,36,.5);vertical-align:middle;}
+.week-table tr:last-child td{border-bottom:none;}
+.td-week{font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--muted);}
+.td-weight{font-weight:600;color:var(--text);}
+.td-phase{font-size:9px;padding:1px 6px;border-radius:4px;}
+.td-hyp{background:rgba(232,255,71,.1);color:var(--accent);}
+.td-str{background:rgba(255,92,58,.1);color:var(--accent2);}
+.td-pr{font-size:9px;color:gold;}
+.td-delta{font-size:11px;}
+.td-up{color:var(--green);}
+.td-down{color:var(--accent2);}
+.td-same{color:var(--muted);}
+
+/* STREAK/SUMMARY STATS */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.summary-stat{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+.summary-val{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--accent);line-height:1;}
+.summary-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+
+/* TIMER */
+.timer-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,10,.97);border-top:1px solid var(--border);padding:10px 14px;padding-bottom:calc(10px + var(--safe-bottom));display:flex;align-items:center;gap:10px;z-index:200;backdrop-filter:blur(12px);}
+.timer-display{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--accent);line-height:1;min-width:72px;letter-spacing:2px;}
+.timer-display.warning{color:var(--accent2);}
+.timer-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:1px;}
+.timer-btn{flex:1;padding:11px;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;cursor:pointer;letter-spacing:.5px;transition:all .15s;}
+.timer-btn-start{background:var(--accent);color:#000;}
+.timer-btn-start:active{background:#c8dd30;}
+.timer-btn-reset{background:var(--card2);color:var(--muted);border:1px solid var(--border);}
+.timer-presets{display:flex;gap:4px;}
+.preset-btn{background:var(--card2);border:1px solid var(--border);color:var(--muted);font-size:10px;font-weight:600;padding:5px 8px;border-radius:7px;cursor:pointer;letter-spacing:.5px;transition:all .15s;}
+.preset-btn.selected{background:rgba(232,255,71,.15);color:var(--accent);border-color:var(--accent);}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <div class="app-title">GYMAPP</div>
+    <div class="app-sub">Push · Pull · Ben · 5+1 dagar</div>
+  </div>
+  <div class="header-right">
+    <button class="sync-btn" id="syncBtn" onclick="syncToSheets()">
+      <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+      SYNKA
+    </button>
+    <div class="phase-badge phase-hyp" id="globalPhaseBadge">HYP V1</div>
+  </div>
+</header>
+<div class="toast" id="toast"></div>
+
+<!-- MAIN TABS -->
+<div class="main-tabs">
+  <div class="main-tab active" onclick="switchMainTab('träning')">🏋️ TRÄNING</div>
+  <div class="main-tab" onclick="switchMainTab('statistik')">📊 STATISTIK</div>
+</div>
+
+<!-- ===== TRÄNING VIEW ===== -->
+<div class="view active" id="view-träning">
+  <div class="day-tabs">
+    <div class="day-tab active" onclick="switchDay(0)"><div class="tab-num">1</div><div class="tab-label">PUSH</div></div>
+    <div class="day-tab" onclick="switchDay(1)"><div class="tab-num">2</div><div class="tab-label">PULL</div></div>
+    <div class="day-tab" onclick="switchDay(2)"><div class="tab-num">3</div><div class="tab-label">BEN</div></div>
+    <div class="day-tab" onclick="switchDay(3)"><div class="tab-num">4</div><div class="tab-label">PUSH</div></div>
+    <div class="day-tab" onclick="switchDay(4)"><div class="tab-num">5</div><div class="tab-label">PULL</div></div>
+    <div class="day-tab rest-tab" onclick="switchDay(5)"><div class="tab-num">6</div><div class="tab-label">VILA</div></div>
+  </div>
+
+  <div class="content">
+    <!-- Period banner injected by JS -->
+    <div id="periodBanner"></div>
+
+    <!-- DAG 1 -->
+    <div class="day-panel active" id="day-0">
+      <div class="day-hero" data-day="PUSH">
+        <div class="day-hero-num">DAG 1</div>
+        <div class="day-hero-title">PUSH</div>
+        <div class="day-hero-sub">Bröst + Framdelt</div>
+        <div class="day-hero-pills">
+          <span class="pill pill-accent" id="pill-reps-0"></span>
+          <span class="pill pill-orange">5 övningar</span>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Framsteg</span><span id="prog-0">0 / 5 klara</span></div>
+        <div class="progress-track"><div class="progress-fill" id="fill-0"></div></div>
+      </div>
+      <div id="exercises-0"></div>
+    </div>
+
+    <!-- DAG 2 -->
+    <div class="day-panel" id="day-1">
+      <div class="day-hero" data-day="PULL">
+        <div class="day-hero-num">DAG 2</div>
+        <div class="day-hero-title">PULL</div>
+        <div class="day-hero-sub">Rygg + Bakdelt</div>
+        <div class="day-hero-pills">
+          <span class="pill pill-accent" id="pill-reps-1"></span>
+          <span class="pill pill-accent">Inga marklyft</span>
+          <span class="pill pill-orange">5 övningar</span>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Framsteg</span><span id="prog-1">0 / 5 klara</span></div>
+        <div class="progress-track"><div class="progress-fill" id="fill-1"></div></div>
+      </div>
+      <div id="exercises-1"></div>
+    </div>
+
+    <!-- DAG 3 -->
+    <div class="day-panel" id="day-2">
+      <div class="day-hero" data-day="BEN">
+        <div class="day-hero-num">DAG 3</div>
+        <div class="day-hero-title">BEN</div>
+        <div class="day-hero-sub">Quad + Hamstring — knäanpassat</div>
+        <div class="day-hero-pills">
+          <span class="pill pill-accent" id="pill-reps-2"></span>
+          <span class="pill pill-accent">Benpress ej knäböj</span>
+          <span class="pill pill-orange">5 övningar</span>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Framsteg</span><span id="prog-2">0 / 5 klara</span></div>
+        <div class="progress-track"><div class="progress-fill" id="fill-2"></div></div>
+      </div>
+      <div id="exercises-2"></div>
+    </div>
+
+    <!-- DAG 4 -->
+    <div class="day-panel" id="day-3">
+      <div class="day-hero" data-day="AXLAR">
+        <div class="day-hero-num">DAG 4</div>
+        <div class="day-hero-title">PUSH</div>
+        <div class="day-hero-sub">Axlar + Triceps</div>
+        <div class="day-hero-pills">
+          <span class="pill pill-accent" id="pill-reps-3"></span>
+          <span class="pill pill-accent">Sidodelt i fokus</span>
+          <span class="pill pill-orange">5 övningar</span>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Framsteg</span><span id="prog-3">0 / 5 klara</span></div>
+        <div class="progress-track"><div class="progress-fill" id="fill-3"></div></div>
+      </div>
+      <div id="exercises-3"></div>
+    </div>
+
+    <!-- DAG 5 -->
+    <div class="day-panel" id="day-4">
+      <div class="day-hero" data-day="PULL">
+        <div class="day-hero-num">DAG 5</div>
+        <div class="day-hero-title">PULL</div>
+        <div class="day-hero-sub">Rygg + Biceps</div>
+        <div class="day-hero-pills">
+          <span class="pill pill-accent" id="pill-reps-4"></span>
+          <span class="pill pill-orange">5 övningar</span>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Framsteg</span><span id="prog-4">0 / 5 klara</span></div>
+        <div class="progress-track"><div class="progress-fill" id="fill-4"></div></div>
+      </div>
+      <div id="exercises-4"></div>
+    </div>
+
+    <!-- DAG 6 -->
+    <div class="day-panel" id="day-5">
+      <div class="rest-hero">
+        <div class="rest-icon">🚴</div>
+        <div class="rest-title">AKTIV ÅTERHÄMTNING</div>
+        <div class="rest-text">30–45 min lugn cykel eller roddmaskin.<br>Håll pulsen på 65–70% av max (ca 110–120 slag/min).<br><br>Syftet är blodflöde och återhämtning — inte pressa dig.<br><br><strong style="color:#7fff7f">Aldrig vila mer än 2 dagar i rad.</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STATISTIK VIEW ===== -->
+<div class="view" id="view-statistik">
+  <div class="content" style="padding-top:16px;">
+    <div class="stats-header">
+      <div class="stats-title">STATISTIK</div>
+      <div class="stats-sub">Din progressiva överlast — vecka för vecka</div>
+    </div>
+
+    <!-- Period overview -->
+    <div class="period-overview">
+      <div class="period-ov-title">PERIODISERINGSPLAN — 8+8 veckor</div>
+      <div class="period-blocks">
+        <div class="period-block pb-hyp">
+          <div class="pb-label">Hypertrofi</div>
+          <div class="pb-val">V1–8</div>
+          <div class="pb-desc">8–12 reps · Volym · Muskeluppbyggnad</div>
+        </div>
+        <div class="period-block pb-str">
+          <div class="pb-label">Styrka</div>
+          <div class="pb-val">V9–16</div>
+          <div class="pb-desc">5–8 reps · Tyngre · Nervsystem</div>
+        </div>
+        <div class="period-block pb-hyp">
+          <div class="pb-label">Hypertrofi 2</div>
+          <div class="pb-val">V17–24</div>
+          <div class="pb-desc">8–12 reps · Mer vikt nu</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Week setter -->
+    <div class="stats-card">
+      <div class="stats-card-title">DIN NUVARANDE VECKA</div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button onclick="changeWeek(-1)" style="background:var(--card2);border:1px solid var(--border);color:var(--text);width:36px;height:36px;border-radius:8px;font-size:18px;cursor:pointer;">−</button>
+        <div style="flex:1;text-align:center;">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--accent);" id="currentWeekDisplay">1</div>
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;" id="currentPhaseDisplay">Hypertrofi · 8–12 reps</div>
+        </div>
+        <button onclick="changeWeek(1)" style="background:var(--card2);border:1px solid var(--border);color:var(--text);width:36px;height:36px;border-radius:8px;font-size:18px;cursor:pointer;">+</button>
+      </div>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="summary-grid">
+      <div class="summary-stat">
+        <div class="summary-val" id="stat-logged">0</div>
+        <div class="summary-label">Loggade set totalt</div>
+      </div>
+      <div class="summary-stat">
+        <div class="summary-val" id="stat-prs">0</div>
+        <div class="summary-label">Personliga rekord</div>
+      </div>
+      <div class="summary-stat">
+        <div class="summary-val" id="stat-weeks">0</div>
+        <div class="summary-label">Veckor loggade</div>
+      </div>
+      <div class="summary-stat">
+        <div class="summary-val" id="stat-phase">HYP</div>
+        <div class="summary-label">Nuvarande fas</div>
+      </div>
+    </div>
+
+    <!-- Exercise selector -->
+    <div class="stats-ex-selector">
+      <select id="exSelect" onchange="renderExerciseStats()">
+        <option value="">— Välj övning för att se graf —</option>
+      </select>
+    </div>
+
+    <!-- Chart area -->
+    <div class="stats-card" id="chartCard" style="display:none;">
+      <div class="stats-card-title" id="chartTitle">MAXVIKT PER VECKA</div>
+      <div class="chart-wrap">
+        <canvas id="statChart"></canvas>
+        <div class="chart-empty" id="chartEmpty" style="display:none;">Ingen data ännu — börja logga vikt!</div>
+      </div>
+    </div>
+
+    <!-- Weekly table -->
+    <div class="stats-card" id="tableCard" style="display:none;">
+      <div class="stats-card-title">VECKOLOGG</div>
+      <table class="week-table" id="weekTable">
+        <thead>
+          <tr>
+            <th>V.</th>
+            <th>Max kg</th>
+            <th>Fas</th>
+            <th>±</th>
+          </tr>
+        </thead>
+        <tbody id="weekTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TIMER -->
+<div class="timer-bar">
+  <div>
+    <div class="timer-display" id="timerDisplay">1:00</div>
+    <div class="timer-label">VILATIMER</div>
+  </div>
+  <div class="timer-presets">
+    <div class="preset-btn selected" onclick="setPreset(60,this)">60s</div>
+    <div class="preset-btn" onclick="setPreset(90,this)">90s</div>
+    <div class="preset-btn" onclick="setPreset(120,this)">2min</div>
+  </div>
+  <button class="timer-btn timer-btn-start" id="startBtn" onclick="toggleTimer()">START</button>
+  <button class="timer-btn timer-btn-reset" onclick="resetTimer()">↺</button>
+</div>
+
+<script>
+// =============================================
+// DATA: All exercises
+// =============================================
+const EXERCISES = [
+  // Day 0: Push
+  { id:'bankpress',       day:0, name:'Bänkpress skivstång',       sets:4, tip:'Skulderbladen ihoptryckta. Sänk till nedre bröstet, pressa explosivt upp. Armbågar 45° ut.', muscle:'Bröst', yt:'bench+press+form+hypertrophy',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="95" width="160" height="10" rx="3" fill="#333"/><rect x="30" y="105" width="10" height="25" fill="#333"/><rect x="160" y="105" width="10" height="25" fill="#333"/><rect x="5" y="30" width="8" height="80" fill="#444"/><rect x="187" y="30" width="8" height="80" fill="#444"/><rect x="13" y="55" width="174" height="6" rx="3" fill="#aaa"/><rect x="13" y="46" width="10" height="24" rx="2" fill="#e8ff47"/><rect x="177" y="46" width="10" height="24" rx="2" fill="#e8ff47"/><ellipse cx="100" cy="88" rx="35" ry="7" fill="#555"/><circle cx="57" cy="82" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="80" y1="84" x2="80" y2="58" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="120" y1="84" x2="120" y2="58" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="58" r="4" fill="#e8ff47"/><circle cx="120" cy="58" r="4" fill="#e8ff47"/><line x1="130" y1="95" x2="140" y2="125" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="140" y1="125" x2="155" y2="125" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'lutande_hantel',  day:0, name:'Lutande hantelpress',        sets:3, tip:'Bänk 30–45°. Sänk hantlarna djupt för stretch. Pressa upp och klamma ihop lätt.', muscle:'Övre bröst', yt:'incline+dumbbell+press+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="30" y="110" width="140" height="10" rx="3" fill="#333"/><rect x="30" y="60" width="8" height="55" rx="3" fill="#444"/><line x1="38" y1="65" x2="160" y2="105" stroke="#555" stroke-width="16" stroke-linecap="round"/><circle cx="35" cy="60" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="75" y1="78" x2="70" y2="45" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="110" y1="90" x2="115" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="60" y="36" width="20" height="8" rx="3" fill="#e8ff47"/><rect x="105" y="47" width="20" height="8" rx="3" fill="#e8ff47"/><line x1="150" y1="108" x2="160" y2="130" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'kabelkorsning',   day:0, name:'Kabelkorsning låg→hög',      sets:3, tip:'Kabeln nertill. Dra uppåt och mot mitten i en bågrörelse. Kläm bröstet när händerna möts.', muscle:'Bröst', yt:'cable+fly+low+to+high+chest',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="20" width="15" height="110" rx="3" fill="#444"/><rect x="180" y="20" width="15" height="110" rx="3" fill="#444"/><circle cx="12" cy="125" r="4" fill="#888"/><circle cx="188" cy="125" r="4" fill="#888"/><circle cx="100" cy="45" r="12" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="57" x2="100" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="68" x2="25" y2="115" stroke="#aaa" stroke-width="1.5" stroke-dasharray="4,3"/><line x1="100" y1="68" x2="175" y2="115" stroke="#aaa" stroke-width="1.5" stroke-dasharray="4,3"/><line x1="100" y1="68" x2="55" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="68" x2="145" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="60" r="5" fill="#e8ff47"/><line x1="100" y1="100" x2="85" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="100" x2="115" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'axelpress',       day:0, name:'Axelpress / Militärpress',   sets:3, tip:'Pressa rakt upp. Lås inte armbågarna i toppen. Sänk kontrollerat till 90°.', muscle:'Alla deltar', yt:'machine+shoulder+press+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="70" y="100" width="60" height="8" rx="3" fill="#333"/><rect x="75" y="108" width="8" height="25" fill="#333"/><rect x="117" y="108" width="8" height="25" fill="#333"/><rect x="65" y="60" width="8" height="45" rx="3" fill="#333"/><circle cx="100" cy="48" r="12" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="60" x2="100" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="72" x2="70" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="72" x2="130" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="70" y1="55" x2="70" y2="28" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="130" y1="55" x2="130" y2="28" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="55" y="23" width="90" height="6" rx="3" fill="#aaa"/><rect x="50" y="17" width="12" height="18" rx="2" fill="#e8ff47"/><rect x="138" y="17" width="12" height="18" rx="2" fill="#e8ff47"/><line x1="93" y1="100" x2="80" y2="130" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="107" y1="100" x2="120" y2="130" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'framdelt',        day:0, name:'Framdelt kabellyft',          sets:2, tip:'Kabeln nertill, lyft rakt fram till axelhöjd. Lätt vikt — framdeltarna är redan trötta.', muscle:'Framdelt', yt:'cable+front+raise+anterior+delt',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="20" width="15" height="110" rx="3" fill="#444"/><circle cx="12" cy="125" r="4" fill="#888"/><line x1="20" y1="120" x2="90" y2="75" stroke="#aaa" stroke-width="1.5" stroke-dasharray="4,3"/><circle cx="120" cy="45" r="12" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="120" y1="57" x2="120" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="115" y1="72" x2="80" y2="58" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="58" r="5" fill="#e8ff47"/><line x1="120" y1="100" x2="105" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="120" y1="100" x2="135" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="80" y1="58" x2="65" y2="35" stroke="#e8ff47" stroke-width="1.5" stroke-dasharray="3,3"/><polygon points="62,28 69,38 59,40" fill="#e8ff47"/></svg>` },
+  // Day 1: Pull
+  { id:'latsdrag_brett',  day:1, name:'Latsdrag brett grepp',        sets:4, tip:'Luta lätt bakåt. Dra stången mot övre bröstet. Kläm latsen i slutläget.', muscle:'Latissimus', yt:'lat+pulldown+wide+grip+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="80" y="5" width="40" height="10" rx="3" fill="#444"/><rect x="97" y="15" width="6" height="50" fill="#888"/><rect x="50" y="60" width="100" height="6" rx="3" fill="#aaa"/><circle cx="100" cy="90" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="101" x2="100" y2="125" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="105" x2="60" y2="63" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="105" x2="140" y2="63" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="63" r="4" fill="#e8ff47"/><circle cx="140" cy="63" r="4" fill="#e8ff47"/><rect x="72" y="130" width="56" height="6" rx="3" fill="#444"/><line x1="88" y1="125" x2="85" y2="136" stroke="#e8ff47" stroke-width="3"/><line x1="112" y1="125" x2="115" y2="136" stroke="#e8ff47" stroke-width="3"/><polygon points="100,95 95,82 105,82" fill="#e8ff47"/></svg>` },
+  { id:'kabeldrag',       day:1, name:'Sittande kabeldrag (smal)',   sets:3, tip:'Dra mot naveln. Armbågarna nära kroppen, klamma ihop skulderbladen. Ingen gungning.', muscle:'Mitten rygg', yt:'seated+cable+row+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="60" width="20" height="60" rx="3" fill="#444"/><circle cx="15" cy="90" r="5" fill="#888"/><line x1="20" y1="90" x2="90" y2="85" stroke="#aaa" stroke-width="1.5" stroke-dasharray="4,3"/><circle cx="115" cy="60" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="115" y1="71" x2="115" y2="105" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="110" y1="82" x2="90" y2="85" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="110" y1="82" x2="130" y2="78" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="130" cy="78" r="5" fill="#e8ff47"/><line x1="108" y1="105" x2="80" y2="115" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="122" y1="105" x2="155" y2="115" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="65" y="110" width="25" height="8" rx="3" fill="#444"/><rect x="140" y="110" width="25" height="8" rx="3" fill="#444"/></svg>` },
+  { id:'hantelrodd',      day:1, name:'Hantelrodd en arm',           sets:3, tip:'Stöd knä och hand i bänken. Dra armbågen rakt upp. Rotera inte höften.', muscle:'Rygg / Lats', yt:'one+arm+dumbbell+row+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="30" y="90" width="130" height="10" rx="3" fill="#333"/><rect x="35" y="100" width="10" height="25" fill="#333"/><rect x="145" y="100" width="10" height="25" fill="#333"/><circle cx="48" cy="72" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="58" y1="75" x2="130" y2="82" stroke="#e8ff47" stroke-width="12" stroke-linecap="round" opacity=".4"/><line x1="65" y1="80" x2="60" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="108" y1="82" x2="108" y2="110" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="98" y="108" width="20" height="8" rx="3" fill="#e8ff47"/><line x1="60" y1="82" x2="50" y2="108" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="125" y1="82" x2="145" y2="110" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><polygon points="108,65 103,76 113,76" fill="#e8ff47"/></svg>` },
+  { id:'facepulls',       day:1, name:'Facepulls kabel',             sets:3, tip:'Kabel i ögonhöjd med rephandtag. Dra mot ansiktet, armbågarna högt och ut. Bästa axelövningen!', muscle:'Bakdelt · Rotatorkuff', yt:'face+pull+cable+Athlean-X',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="20" width="20" height="110" rx="3" fill="#444"/><circle cx="15" cy="72" r="5" fill="#888"/><line x1="25" y1="72" x2="90" y2="68" stroke="#aaa" stroke-width="1.5" stroke-dasharray="4,3"/><circle cx="120" cy="45" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="120" y1="56" x2="120" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="115" y1="68" x2="90" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="115" y1="68" x2="90" y2="80" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="90" cy="55" r="4" fill="#e8ff47"/><circle cx="90" cy="80" r="4" fill="#e8ff47"/><line x1="120" y1="100" x2="105" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="120" y1="100" x2="135" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><polygon points="70,45 80,50 76,60" fill="#e8ff47"/></svg>` },
+  { id:'bakdelt_hantel',  day:1, name:'Bakdelt hantel böjt',         sets:2, tip:'Böj dig framåt 45–90°. Lyft armen bakåt och ut. Lätt vikt — känn bakom axeln.', muscle:'Bakdelt', yt:'rear+delt+fly+dumbbell+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="55" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="66" x2="100" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="70" x2="60" y2="75" stroke="#e8ff47" stroke-width="10" stroke-linecap="round" opacity=".3"/><line x1="95" y1="75" x2="68" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="55" y="48" width="18" height="8" rx="3" fill="#e8ff47"/><line x1="63" y1="52" x2="40" y2="38" stroke="#e8ff47" stroke-width="1.5" stroke-dasharray="3,3"/><polygon points="35,33 43,42 50,36" fill="#e8ff47"/><line x1="95" y1="100" x2="80" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="100" x2="120" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  // Day 2: Ben
+  { id:'benpress',        day:2, name:'Benpress maskin',             sets:4, tip:'Fötterna axelbrett. Sänk tills 90°. Tryck med hela foten. Lås aldrig knäna.', muscle:'Quad · Säte', yt:'leg+press+machine+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="180" height="130" rx="5" fill="none" stroke="#444" stroke-width="2"/><rect x="20" y="95" width="70" height="12" rx="3" fill="#333"/><rect x="20" y="55" width="12" height="45" rx="3" fill="#333"/><rect x="130" y="30" width="50" height="70" rx="5" fill="#444"/><circle cx="55" cy="75" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="55" y1="85" x2="55" y2="108" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="55" y1="95" x2="130" y2="75" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="55" y1="100" x2="130" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="130" cy="75" r="5" fill="#e8ff47"/><circle cx="130" cy="90" r="5" fill="#e8ff47"/><polygon points="168,82 158,77 158,87" fill="#e8ff47"/></svg>` },
+  { id:'benspark',        day:2, name:'Benspark maskin (leg ext.)',  sets:3, tip:'Isolerar framsidan av låret. Håll kvar en sekund uppe. Ej för tungt om knät protesterar.', muscle:'Quad', yt:'leg+extension+machine+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="30" y="90" width="90" height="10" rx="3" fill="#333"/><rect x="35" y="100" width="8" height="25" fill="#333"/><rect x="112" y="100" width="8" height="25" fill="#333"/><rect x="30" y="55" width="10" height="40" rx="3" fill="#333"/><circle cx="75" cy="60" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="75" y1="70" x2="75" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="75" y1="88" x2="120" y2="88" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="120" y1="88" x2="160" y2="65" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="160" cy="65" r="6" fill="#333" stroke="#e8ff47" stroke-width="2"/><polygon points="136,42 143,53 149,47" fill="#e8ff47"/></svg>` },
+  { id:'ligg_bencurl',    day:2, name:'Liggande bencurl',            sets:3, tip:'Höften tryckt mot kudden hela rörelsen. Sänk kontrollerat — i nedfasen växer muskeln.', muscle:'Hamstring', yt:'lying+leg+curl+hamstring+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="15" y="80" width="170" height="12" rx="3" fill="#333"/><rect x="20" y="92" width="10" height="25" fill="#333"/><rect x="170" y="92" width="10" height="25" fill="#333"/><circle cx="45" cy="72" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="55" y1="75" x2="150" y2="78" stroke="#e8ff47" stroke-width="10" stroke-linecap="round" opacity=".4"/><line x1="145" y1="78" x2="155" y2="60" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="130" y1="78" x2="140" y2="60" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="155" cy="58" r="6" fill="#333" stroke="#e8ff47" stroke-width="2"/><circle cx="140" cy="58" r="6" fill="#333" stroke="#e8ff47" stroke-width="2"/><polygon points="148,27 143,38 153,38" fill="#e8ff47"/></svg>` },
+  { id:'sitt_bencurl',    day:2, name:'Sittande bencurl',            sets:3, tip:'Sittande ger stretch i hamstring från start. Bra komplement till liggande varianten.', muscle:'Hamstring', yt:'seated+leg+curl+machine+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="90" width="90" height="10" rx="3" fill="#333"/><rect x="25" y="100" width="8" height="25" fill="#333"/><rect x="102" y="100" width="8" height="25" fill="#333"/><rect x="20" y="50" width="10" height="45" rx="3" fill="#333"/><rect x="104" y="55" width="8" height="40" rx="3" fill="#333"/><circle cx="65" cy="55" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="65" y1="65" x2="65" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="65" y1="88" x2="110" y2="88" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="110" y1="88" x2="155" y2="115" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="157" cy="118" r="6" fill="#333" stroke="#e8ff47" stroke-width="2"/><polygon points="158,122 151,112 160,110" fill="#e8ff47"/></svg>` },
+  { id:'kalvhavningar',   day:2, name:'Kalvhävningar stående',       sets:4, tip:'Stå på en kant. Sänk hälen under kanten (full stretch), res sedan upp på tårna. Full rörelseomfång!', muscle:'Kalvar', yt:'standing+calf+raise+full+range',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="60" y="118" width="80" height="12" rx="3" fill="#444"/><circle cx="100" cy="35" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="46" x2="100" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="95" y1="90" x2="87" y2="115" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="90" x2="113" y2="115" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><ellipse cx="87" cy="119" rx="8" ry="4" fill="#e8ff47" opacity=".5"/><ellipse cx="113" cy="119" rx="8" ry="4" fill="#e8ff47" opacity=".5"/><line x1="150" y1="80" x2="150" y2="120" stroke="#e8ff47" stroke-width="2"/><polygon points="150,70 145,82 155,82" fill="#e8ff47"/><polygon points="150,130 145,118 155,118" fill="#e8ff47"/></svg>` },
+  // Day 3: Push 2
+  { id:'militarpress',    day:3, name:'Militärpress maskin',         sets:4, tip:'Pressa rakt upp över huvudet. Sänk till 90° i armbågarna. Tungt basarbete för axlarna.', muscle:'Alla deltar', yt:'machine+overhead+shoulder+press',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="70" y="100" width="60" height="8" rx="3" fill="#333"/><rect x="75" y="108" width="8" height="25" fill="#333"/><rect x="117" y="108" width="8" height="25" fill="#333"/><rect x="65" y="60" width="8" height="45" rx="3" fill="#333"/><circle cx="100" cy="48" r="12" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="60" x2="100" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="72" x2="70" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="72" x2="130" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="70" y1="55" x2="70" y2="28" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="130" y1="55" x2="130" y2="28" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="55" y="23" width="90" height="6" rx="3" fill="#aaa"/><rect x="50" y="17" width="12" height="18" rx="2" fill="#e8ff47"/><rect x="138" y="17" width="12" height="18" rx="2" fill="#e8ff47"/><polygon points="100,2 95,12 105,12" fill="#e8ff47"/><line x1="93" y1="100" x2="80" y2="130" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="107" y1="100" x2="120" y2="130" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'sidolyft',        day:3, name:'Sidolyft kabel (en arm)',     sets:3, tip:'Kabeln nertill. Lyft ut åt sidan till axelhöjd. Kabel ger bättre spänning än hantlar.', muscle:'Sidodelt', yt:'cable+lateral+raise+side+delt',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="40" width="15" height="90" rx="3" fill="#444"/><circle cx="12" cy="115" r="4" fill="#888"/><line x1="20" y1="112" x2="80" y2="85" stroke="#aaa" stroke-width="1.5" stroke-dasharray="4,3"/><circle cx="120" cy="45" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="120" y1="56" x2="120" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="118" y1="70" x2="80" y2="85" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="122" y1="70" x2="160" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="160" cy="55" r="5" fill="#e8ff47"/><line x1="115" y1="100" x2="100" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="125" y1="100" x2="140" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><polygon points="145,28 150,38 158,34" fill="#e8ff47"/></svg>` },
+  { id:'bakdelt_kabel',   day:3, name:'Bakdelt kabel böjt',          sets:3, tip:'Böj dig framåt, dra kabeln bakåt och ut som en fågelvinge. Bakdelten behöver extra volym.', muscle:'Bakdelt', yt:'rear+delt+cable+fly+bent+over',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="55" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="66" x2="100" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="70" x2="60" y2="75" stroke="#e8ff47" stroke-width="10" stroke-linecap="round" opacity=".3"/><line x1="95" y1="75" x2="68" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="55" y="48" width="18" height="8" rx="3" fill="#e8ff47"/><rect x="170" y="30" width="15" height="90" rx="3" fill="#444"/><circle cx="177" cy="65" r="4" fill="#888"/><line x1="170" y1="63" x2="73" y2="54" stroke="#aaa" stroke-width="1.5" stroke-dasharray="4,3"/><line x1="63" y1="52" x2="40" y2="38" stroke="#e8ff47" stroke-width="1.5" stroke-dasharray="3,3"/><polygon points="35,33 43,42 50,36" fill="#e8ff47"/><line x1="95" y1="100" x2="80" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="100" x2="120" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'triceps_pushdown',day:3, name:'Triceps pushdown kabel',      sets:3, tip:'Armbågarna still längs kroppen. Tryck ned tills armen är rak. Kläm tricepsen en sekund nere.', muscle:'Triceps', yt:'tricep+pushdown+cable+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="85" y="5" width="30" height="10" rx="3" fill="#444"/><rect x="97" y="15" width="6" height="35" fill="#888"/><rect x="75" y="48" width="50" height="7" rx="3" fill="#aaa"/><circle cx="100" cy="30" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="41" x2="100" y2="85" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="96" y1="58" x2="80" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="104" y1="58" x2="120" y2="55" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="80" y1="55" x2="80" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="120" y1="55" x2="120" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="72" y="88" width="56" height="7" rx="3" fill="#e8ff47"/><polygon points="100,96 95,84 105,84" fill="#e8ff47"/><line x1="96" y1="85" x2="82" y2="120" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="104" y1="85" x2="118" y2="120" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'skull_crushers',  day:3, name:'Skull crushers EZ-stång',     sets:3, tip:'Ligg på bänk. EZ-stången upp, böj armbågarna och sänk mot pannan. Armbågarna alltid i taket!', muscle:'Triceps lång huvud', yt:'skull+crushers+EZ+bar+tricep',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="95" width="160" height="10" rx="3" fill="#333"/><rect x="25" y="105" width="10" height="25" fill="#333"/><rect x="165" y="105" width="10" height="25" fill="#333"/><ellipse cx="100" cy="88" rx="40" ry="7" fill="#333"/><circle cx="57" cy="82" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="88" y1="84" x2="88" y2="65" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="88" y1="65" x2="78" y2="48" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="112" y1="84" x2="112" y2="65" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="112" y1="65" x2="122" y2="48" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><path d="M72 44 Q82 38 90 44 Q98 50 108 44 Q116 38 128 44" fill="none" stroke="#aaa" stroke-width="5" stroke-linecap="round"/><rect x="65" y="38" width="10" height="20" rx="2" fill="#e8ff47"/><rect x="125" y="38" width="10" height="20" rx="2" fill="#e8ff47"/><polygon points="68,75 72,63 79,68" fill="#e8ff47"/><line x1="130" y1="95" x2="142" y2="125" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="110" y1="95" x2="118" y2="125" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  // Day 4: Pull 2
+  { id:'chins',           day:4, name:'Chins / Pullups',             sets:4, tip:'Chins = underhand (mer biceps). Pullups = överhand (mer lats). Häng med raka armar i botten. Viktbälte om för lätt!', muscle:'Lats · Biceps', yt:'pull+ups+chin+ups+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="30" y="20" width="140" height="8" rx="4" fill="#aaa"/><rect x="25" y="10" width="10" height="20" fill="#444"/><rect x="165" y="10" width="10" height="20" fill="#444"/><circle cx="100" cy="55" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="66" x2="100" y2="110" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="95" y1="60" x2="70" y2="28" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="60" x2="130" y2="28" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="28" r="4" fill="#e8ff47"/><circle cx="130" cy="28" r="4" fill="#e8ff47"/><line x1="95" y1="110" x2="85" y2="140" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="110" x2="115" y2="140" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><polygon points="155,45 150,57 160,57" fill="#e8ff47"/></svg>` },
+  { id:'brostrodd',       day:4, name:'Maskinrodd bröststöd',        sets:3, tip:'Du lutar mot ett bröststöd och roddar. Klamma ihop skulderbladen i slutläget. Omöjligt att fuska!', muscle:'Mitten rygg', yt:'chest+supported+row+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="60" y="50" width="80" height="55" rx="5" fill="#222" stroke="#444" stroke-width="2"/><rect x="50" y="45" width="8" height="65" rx="3" fill="#333"/><rect x="142" y="45" width="8" height="65" rx="3" fill="#333"/><circle cx="100" cy="38" r="10" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="48" x2="100" y2="72" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="95" y1="65" x2="70" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="65" x2="130" y2="90" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="60" y="88" width="20" height="8" rx="3" fill="#e8ff47"/><rect x="120" y="88" width="20" height="8" rx="3" fill="#e8ff47"/><polygon points="76,58 71,68 81,68" fill="#e8ff47"/><line x1="95" y1="105" x2="85" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="105" x2="115" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'latsdrag_neutral',day:4, name:'Latsdrag neutralt grepp',     sets:3, tip:'Neutralt grepp = handflatorna mot varandra (V-bar). Ger mer biceps och mitten av latsen.', muscle:'Lats · Biceps', yt:'neutral+grip+lat+pulldown+V+bar',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><rect x="80" y="5" width="40" height="10" rx="3" fill="#444"/><rect x="97" y="15" width="6" height="45" fill="#888"/><rect x="72" y="57" width="56" height="6" rx="3" fill="#aaa"/><rect x="72" y="57" width="10" height="14" rx="2" fill="#888"/><rect x="118" y="57" width="10" height="14" rx="2" fill="#888"/><circle cx="100" cy="92" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="103" x2="100" y2="127" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="95" y1="98" x2="82" y2="70" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="98" x2="118" y2="70" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><circle cx="82" cy="70" r="4" fill="#e8ff47"/><circle cx="118" cy="70" r="4" fill="#e8ff47"/><rect x="72" y="132" width="56" height="6" rx="3" fill="#444"/><polygon points="100,97 95,84 105,84" fill="#e8ff47"/></svg>` },
+  { id:'hammer_curls',    day:4, name:'Hammer curls hantel',         sets:3, tip:'Handflatorna mot varandra (som en hammare). Tränar brachialis — ger armtjocklek.', muscle:'Brachialis · Biceps', yt:'hammer+curl+dumbbell+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="32" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="43" x2="100" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="97" y1="65" x2="75" y2="65" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="75" y1="65" x2="75" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="65" y="98" width="8" height="22" rx="3" fill="#e8ff47"/><line x1="103" y1="65" x2="125" y2="65" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="125" y1="65" x2="125" y2="40" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><rect x="117" y="30" width="8" height="22" rx="3" fill="#e8ff47"/><polygon points="125,35 120,47 130,47" fill="#e8ff47"/><line x1="95" y1="100" x2="82" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="100" x2="118" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+  { id:'ez_curl',         day:4, name:'EZ-stång bicepscurl',         sets:3, tip:'EZ-stången skonsam för handlederna. Armbågarna still, curla upp, sänk långsamt.', muscle:'Biceps', yt:'EZ+bar+bicep+curl+proper+form',
+    svg:`<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="32" r="11" fill="none" stroke="#e8ff47" stroke-width="2.5"/><line x1="100" y1="43" x2="100" y2="100" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="95" y1="65" x2="65" y2="65" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="65" y1="65" x2="65" y2="95" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="65" x2="135" y2="65" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="135" y1="65" x2="135" y2="95" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><path d="M58 93 Q70 86 82 93 Q94 100 106 93 Q118 86 130 93 Q136 96 142 93" fill="none" stroke="#aaa" stroke-width="5" stroke-linecap="round"/><rect x="50" y="87" width="10" height="20" rx="2" fill="#e8ff47"/><rect x="140" y="87" width="10" height="20" rx="2" fill="#e8ff47"/><polygon points="100,55 95,67 105,67" fill="#e8ff47"/><line x1="95" y1="100" x2="82" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/><line x1="105" y1="100" x2="118" y2="135" stroke="#e8ff47" stroke-width="3" stroke-linecap="round"/></svg>` },
+];
+
+// =============================================
+// PERIODISERING: 8 veckor hyp, 8 veckor styrka
+// =============================================
+function getPhase(week) {
+  const w = ((week - 1) % 16) + 1;
+  if (w <= 8) return { name:'Hypertrofi', short:'HYP', reps:'8–12 reps', color:'accent', block: Math.ceil(week/16) };
+  return { name:'Styrka', short:'STR', reps:'5–8 reps', color:'accent2', block: Math.ceil(week/16) };
+}
+
+// =============================================
+// STORAGE (in-memory since localStorage blocked)
+// =============================================
+let appState = {
+  currentWeek: 1,
+  // log[exId][week] = { sets: [{weight, done}] }
+  log: {}
+};
+
+function saveState() {
+  try { localStorage.setItem('gymapp_v2', JSON.stringify(appState)); } catch(e) {}
+}
+function loadState() {
+  try {
+    const s = localStorage.getItem('gymapp_v2');
+    if (s) appState = JSON.parse(s);
+  } catch(e) {}
+}
+
+function getLog(exId, week) {
+  if (!appState.log[exId]) appState.log[exId] = {};
+  if (!appState.log[exId][week]) {
+    const ex = EXERCISES.find(e => e.id === exId);
+    appState.log[exId][week] = { sets: Array(ex ? ex.sets : 3).fill(null).map(() => ({ weight: '', done: false })) };
+  }
+  return appState.log[exId][week];
+}
+
+// =============================================
+// RENDER EXERCISES
+// =============================================
+function renderExercises() {
+  const week = appState.currentWeek;
+  const phase = getPhase(week);
+
+  // Update phase badges and pills
+  document.getElementById('globalPhaseBadge').textContent = phase.short + ' V' + week;
+  document.getElementById('globalPhaseBadge').className = 'phase-badge ' + (phase.short === 'HYP' ? 'phase-hyp' : 'phase-str');
+
+  for (let d = 0; d < 5; d++) {
+    const pill = document.getElementById('pill-reps-' + d);
+    if (pill) pill.textContent = phase.reps;
+  }
+
+  // Render banner
+  renderPeriodBanner(week, phase);
+
+  // Group by day
+  for (let day = 0; day < 5; day++) {
+    const container = document.getElementById('exercises-' + day);
+    if (!container) continue;
+    const exList = EXERCISES.filter(e => e.day === day);
+    container.innerHTML = exList.map(ex => renderExCard(ex, week, phase)).join('');
+  }
+
+  updateAllProgress();
+}
+
+function renderExCard(ex, week, phase) {
+  const logData = getLog(ex.id, week);
+  const prevWeekData = week > 1 ? (appState.log[ex.id] && appState.log[ex.id][week-1]) : null;
+  const prevMax = prevWeekData ? Math.max(...prevWeekData.sets.map(s => parseFloat(s.weight)||0)) : 0;
+  const allDone = logData.sets.every(s => s.done);
+
+  // Get best ever weight for PR detection
+  let bestEver = 0;
+  if (appState.log[ex.id]) {
+    Object.keys(appState.log[ex.id]).forEach(w => {
+      if (parseInt(w) < week) {
+        const mx = Math.max(...appState.log[ex.id][w].sets.map(s => parseFloat(s.weight)||0));
+        if (mx > bestEver) bestEver = mx;
+      }
+    });
+  }
+
+  const setsHtml = logData.sets.map((s, i) => {
+    const w = parseFloat(s.weight)||0;
+    const isPR = w > 0 && w > bestEver;
+    return `
+    <div class="set-row">
+      <div class="set-num">S${i+1}</div>
+      <input class="weight-input" type="number" inputmode="decimal" min="0" step="0.5"
+        value="${s.weight}"
+        placeholder="kg"
+        onchange="setWeight('${ex.id}',${week},${i},this.value)"
+        onclick="this.select()"
+      >
+      <div class="weight-unit">kg${isPR ? ' <span class="pr-badge">PR!</span>' : ''}</div>
+      <div class="reps-done">${phase.reps}</div>
+      <div class="set-check ${s.done ? 'done-set' : ''}" onclick="toggleSet('${ex.id}',${week},${i})">✓</div>
+    </div>`;
+  }).join('');
+
+  const lastWeightText = prevMax > 0
+    ? `Förra veckan: <span>${prevMax} kg</span>`
+    : `Logga din första vecka!`;
+
+  return `
+  <div class="exercise-card ${allDone ? 'done' : ''}" id="card-${ex.id}">
+    <div class="card-top">
+      <div class="card-svg">${ex.svg}</div>
+      <div class="card-info">
+        <div class="card-name">${ex.name}</div>
+        <div class="card-sets-badge">${ex.sets} × ${phase.reps}</div><br>
+        <div class="card-muscle">${ex.muscle}</div>
+        <div class="card-tip">${ex.tip}</div>
+      </div>
+    </div>
+    <div class="card-tracker">
+      <div class="sets-rows">${setsHtml}</div>
+      <div class="card-bottom-row" style="margin-top:10px;">
+        <div class="last-weight">${lastWeightText}</div>
+        <a class="yt-link" href="https://www.youtube.com/results?search_query=${ex.yt}" target="_blank">
+          <svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.7 15.5V8.5l6.3 3.5-6.3 3.5z"/></svg>
+          VIDEO
+        </a>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderPeriodBanner(week, phase) {
+  const banner = document.getElementById('periodBanner');
+  const isHyp = phase.short === 'HYP';
+  const cycleWeek = ((week - 1) % 8) + 1;
+  const weeksLeft = 8 - cycleWeek;
+  banner.innerHTML = `
+  <div class="period-banner ${isHyp ? 'period-hyp' : 'period-str'}">
+    <div class="period-icon">${isHyp ? '💪' : '🔥'}</div>
+    <div>
+      <div class="period-title ${isHyp ? 'hyp' : 'str'}">${phase.name}fas — Vecka ${week}</div>
+      <div class="period-desc">${isHyp
+        ? '8–12 reps per set · Fokus: volym och muskeluppbyggnad · Välj en vikt du klarar alla reps med bra teknik'
+        : '5–8 reps per set · Fokus: tyngre vikter och styrka · Öka vikten jämfört med hyperfasen!'
+      }</div>
+      <div class="period-week ${isHyp ? 'hyp' : 'str'}">${weeksLeft === 0 ? 'Sista veckan i denna fas — snart byte!' : weeksLeft + ' veckor kvar i denna fas'}</div>
+    </div>
+  </div>`;
+}
+
+// =============================================
+// SET / WEIGHT INTERACTIONS
+// =============================================
+function setWeight(exId, week, setIdx, value) {
+  const logData = getLog(exId, week);
+  logData.sets[setIdx].weight = value;
+  saveState();
+  // Re-render just this card to update PR badges
+  const ex = EXERCISES.find(e => e.id === exId);
+  const phase = getPhase(week);
+  const card = document.getElementById('card-' + exId);
+  if (card) card.outerHTML = renderExCard(ex, week, phase);
+  updateStatsSummary();
+}
+
+function toggleSet(exId, week, setIdx) {
+  const logData = getLog(exId, week);
+  logData.sets[setIdx].done = !logData.sets[setIdx].done;
+  saveState();
+  const ex = EXERCISES.find(e => e.id === exId);
+  const phase = getPhase(week);
+  const card = document.getElementById('card-' + exId);
+  if (card) card.outerHTML = renderExCard(ex, week, phase);
+  updateAllProgress();
+  if (logData.sets[setIdx].done) { resetTimer(); startTimer(); }
+  updateStatsSummary();
+}
+
+function updateAllProgress() {
+  const week = appState.currentWeek;
+  for (let day = 0; day < 5; day++) {
+    const exList = EXERCISES.filter(e => e.day === day);
+    let done = 0;
+    exList.forEach(ex => {
+      const ld = getLog(ex.id, week);
+      if (ld.sets.every(s => s.done)) done++;
+    });
+    const total = exList.length;
+    const prog = document.getElementById('prog-' + day);
+    const fill = document.getElementById('fill-' + day);
+    if (prog) prog.textContent = done + ' / ' + total + ' klara';
+    if (fill) fill.style.width = ((done/total)*100) + '%';
+  }
+}
+
+// =============================================
+// WEEK CHANGE
+// =============================================
+function changeWeek(delta) {
+  appState.currentWeek = Math.max(1, appState.currentWeek + delta);
+  saveState();
+  renderExercises();
+  renderStatView();
+}
+
+// =============================================
+// MAIN TAB SWITCHING
+// =============================================
+function switchMainTab(tab) {
+  document.querySelectorAll('.main-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0 && tab==='träning') || (i===1 && tab==='statistik'));
+  });
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + tab).classList.add('active');
+  if (tab === 'statistik') renderStatView();
+}
+
+// =============================================
+// DAY SWITCHING
+// =============================================
+let currentDay = 0;
+function switchDay(i) {
+  document.querySelectorAll('.day-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('day-' + i).classList.add('active');
+  document.querySelectorAll('.day-tab')[i].classList.add('active');
+  currentDay = i;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// =============================================
+// STATISTICS
+// =============================================
+function populateExSelect() {
+  const sel = document.getElementById('exSelect');
+  sel.innerHTML = '<option value="">— Välj övning för att se graf —</option>';
+  const byDay = ['Dag 1: Push', 'Dag 2: Pull', 'Dag 3: Ben', 'Dag 4: Push (Axlar)', 'Dag 5: Pull (Biceps)'];
+  for (let d = 0; d < 5; d++) {
+    const grp = document.createElement('optgroup');
+    grp.label = byDay[d];
+    EXERCISES.filter(e => e.day === d).forEach(ex => {
+      const opt = document.createElement('option');
+      opt.value = ex.id;
+      opt.textContent = ex.name;
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+  }
+}
+
+function renderStatView() {
+  const w = appState.currentWeek;
+  const phase = getPhase(w);
+  document.getElementById('currentWeekDisplay').textContent = w;
+  document.getElementById('currentPhaseDisplay').textContent = phase.name + ' · ' + phase.reps;
+  updateStatsSummary();
+  populateExSelect();
+  renderExerciseStats();
+}
+
+function updateStatsSummary() {
+  let totalSets = 0, prs = 0, weeksSet = new Set();
+  EXERCISES.forEach(ex => {
+    if (!appState.log[ex.id]) return;
+    let bestEver = 0;
+    const weeks = Object.keys(appState.log[ex.id]).map(Number).sort((a,b)=>a-b);
+    weeks.forEach(w => {
+      const data = appState.log[ex.id][w];
+      data.sets.forEach(s => {
+        if (s.done) { totalSets++; weeksSet.add(w); }
+        const wt = parseFloat(s.weight)||0;
+        if (wt > bestEver && s.done) { prs++; bestEver = wt; }
+      });
+    });
+  });
+  document.getElementById('stat-logged').textContent = totalSets;
+  document.getElementById('stat-prs').textContent = prs;
+  document.getElementById('stat-weeks').textContent = weeksSet.size;
+  const ph = getPhase(appState.currentWeek);
+  document.getElementById('stat-phase').textContent = ph.short;
+}
+
+let chartInstance = null;
+function renderExerciseStats() {
+  const exId = document.getElementById('exSelect').value;
+  const chartCard = document.getElementById('chartCard');
+  const tableCard = document.getElementById('tableCard');
+  if (!exId) { chartCard.style.display='none'; tableCard.style.display='none'; return; }
+
+  chartCard.style.display='block';
+  tableCard.style.display='block';
+
+  const exLog = appState.log[exId] || {};
+  const weeks = Object.keys(exLog).map(Number).sort((a,b)=>a-b);
+
+  // Build data
+  const labels = [], maxWeights = [], phases = [];
+  weeks.forEach(w => {
+    const data = exLog[w];
+    const max = Math.max(...data.sets.map(s => parseFloat(s.weight)||0));
+    if (max > 0) {
+      labels.push('V' + w);
+      maxWeights.push(max);
+      phases.push(getPhase(w).short);
+    }
+  });
+
+  const ex = EXERCISES.find(e => e.id === exId);
+  document.getElementById('chartTitle').textContent = (ex ? ex.name.toUpperCase() : '') + ' — MAX KG PER VECKA';
+
+  // Draw chart
+  const canvas = document.getElementById('statChart');
+  const empty = document.getElementById('chartEmpty');
+  if (maxWeights.length === 0) {
+    canvas.style.display='none'; empty.style.display='block';
+  } else {
+    canvas.style.display='block'; empty.style.display='none';
+    drawChart(canvas, labels, maxWeights, phases);
+  }
+
+  // Table
+  const tbody = document.getElementById('weekTableBody');
+  if (maxWeights.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;font-size:12px;">Ingen data ännu</td></tr>'; return; }
+
+  tbody.innerHTML = '';
+  for (let i = 0; i < labels.length; i++) {
+    const wt = maxWeights[i];
+    const prev = i > 0 ? maxWeights[i-1] : null;
+    let deltaHtml = '—';
+    if (prev !== null) {
+      const d = wt - prev;
+      if (d > 0) deltaHtml = `<span class="td-delta td-up">+${d.toFixed(1)}</span>`;
+      else if (d < 0) deltaHtml = `<span class="td-delta td-down">${d.toFixed(1)}</span>`;
+      else deltaHtml = `<span class="td-delta td-same">±0</span>`;
+    }
+    // Find if this is a PR at this point
+    const isPR = i === 0 || wt > Math.max(...maxWeights.slice(0,i));
+    const phaseClass = phases[i] === 'HYP' ? 'td-hyp' : 'td-str';
+    tbody.innerHTML += `
+    <tr>
+      <td class="td-week">${labels[i]}</td>
+      <td class="td-weight">${wt} kg ${isPR ? '<span class="td-pr">★ PR</span>' : ''}</td>
+      <td><span class="td-phase ${phaseClass}">${phases[i]}</span></td>
+      <td>${deltaHtml}</td>
+    </tr>`;
+  }
+}
+
+function drawChart(canvas, labels, data, phases) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 300;
+  const H = canvas.offsetHeight || 140;
+  canvas.width = W * window.devicePixelRatio;
+  canvas.height = H * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = { top:16, right:16, bottom:28, left:44 };
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+
+  const min = Math.min(...data) * 0.92;
+  const max = Math.max(...data) * 1.08;
+  const range = max - min || 1;
+
+  const xStep = cW / Math.max(data.length - 1, 1);
+
+  // Grid lines
+  ctx.strokeStyle = '#242424'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + cH - (i / 4) * cH;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + cW, y); ctx.stroke();
+    const val = min + (i/4)*range;
+    ctx.fillStyle = '#555'; ctx.font = '9px DM Sans'; ctx.textAlign = 'right';
+    ctx.fillText(Math.round(val), pad.left - 4, y + 3);
+  }
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + cH);
+  grad.addColorStop(0, 'rgba(232,255,71,0.3)');
+  grad.addColorStop(1, 'rgba(232,255,71,0)');
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = pad.left + i * xStep;
+    const y = pad.top + cH - ((v - min) / range) * cH;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.lineTo(pad.left + (data.length-1)*xStep, pad.top + cH);
+  ctx.lineTo(pad.left, pad.top + cH);
+  ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.strokeStyle = '#e8ff47'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  data.forEach((v, i) => {
+    const x = pad.left + i * xStep;
+    const y = pad.top + cH - ((v - min) / range) * cH;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Dots + labels
+  data.forEach((v, i) => {
+    const x = pad.left + i * xStep;
+    const y = pad.top + cH - ((v - min) / range) * cH;
+    const isHyp = phases[i] === 'HYP';
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI*2);
+    ctx.fillStyle = isHyp ? '#e8ff47' : '#ff5c3a';
+    ctx.fill();
+    ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // X label
+    ctx.fillStyle = '#555'; ctx.font = '8px DM Sans'; ctx.textAlign = 'center';
+    ctx.fillText(labels[i], x, H - 4);
+
+    // Weight on top
+    if (data.length <= 10) {
+      ctx.fillStyle = '#e8ff47'; ctx.font = 'bold 9px DM Sans';
+      ctx.fillText(v + 'kg', x, y - 9);
+    }
+  });
+}
+
+// =============================================
+// REST TIMER
+// =============================================
+let timerSeconds = 60, timerDefault = 60, timerRunning = false, timerInterval = null;
+
+function setPreset(secs, el) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  timerDefault = secs;
+  if (!timerRunning) { timerSeconds = secs; updateTimerDisplay(); }
+}
+
+function toggleTimer() {
+  timerRunning ? pauseTimer() : startTimer();
+}
+
+function startTimer() {
+  if (timerSeconds <= 0) timerSeconds = timerDefault;
+  timerRunning = true;
+  document.getElementById('startBtn').textContent = 'PAUSAR';
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    updateTimerDisplay();
+    if (timerSeconds <= 0) {
+      clearInterval(timerInterval); timerRunning = false;
+      document.getElementById('startBtn').textContent = 'START';
+      document.getElementById('timerDisplay').classList.remove('warning');
+      if (navigator.vibrate) navigator.vibrate([200,100,200]);
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  clearInterval(timerInterval); timerRunning = false;
+  document.getElementById('startBtn').textContent = 'FORTSÄTT';
+}
+
+function resetTimer() {
+  clearInterval(timerInterval); timerRunning = false; timerSeconds = timerDefault;
+  document.getElementById('startBtn').textContent = 'START';
+  document.getElementById('timerDisplay').classList.remove('warning');
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds/60), s = timerSeconds % 60;
+  document.getElementById('timerDisplay').textContent = m + ':' + String(s).padStart(2,'0');
+  document.getElementById('timerDisplay').classList.toggle('warning', timerSeconds <= 10 && timerSeconds > 0);
+}
+
+// =============================================
+// GOOGLE SHEETS SYNC
+// =============================================
+const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyrhfRv1Xz8qB22R5iYGwvcAWY6QVyqac_MvizwPBemYHMscAuTv_J6V-kaIRlnjSVnfQ/exec';
+
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+async function syncToSheets() {
+  const btn = document.getElementById('syncBtn');
+  btn.classList.add('syncing');
+  btn.querySelector('svg').style.animation = 'spin 1s linear infinite';
+
+  // Build entries from all logged data
+  const entries = [];
+  EXERCISES.forEach(ex => {
+    if (!appState.log[ex.id]) return;
+    Object.keys(appState.log[ex.id]).forEach(week => {
+      const data = appState.log[ex.id][week];
+      const phase = getPhase(parseInt(week));
+      data.sets.forEach((s, i) => {
+        if (s.weight || s.done) {
+          entries.push({
+            week: parseInt(week),
+            phase: phase.name,
+            exercise: ex.name,
+            muscle: ex.muscle,
+            setNum: i + 1,
+            weight: parseFloat(s.weight) || 0,
+            done: s.done
+          });
+        }
+      });
+    });
+  });
+
+  if (entries.length === 0) {
+    showToast('⚠️ Ingen data att synka än!', 'error');
+    btn.classList.remove('syncing');
+    return;
+  }
+
+  try {
+    // Use no-cors since Apps Script with /exec endpoints require it from local files
+    await fetch(SHEETS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entries })
+    });
+    // no-cors returns opaque response — assume success if no error thrown
+    showToast('✅ Synkat till Google Sheets!', 'success');
+    appState.lastSync = new Date().toISOString();
+    saveState();
+  } catch(err) {
+    showToast('❌ Synkfel — kontrollera nätverk', 'error');
+  }
+
+  btn.classList.remove('syncing');
+  btn.querySelector('svg').style.animation = '';
+}
+
+// =============================================
+// BOOT
+// =============================================
+loadState();
+renderExercises();
+updateStatsSummary();
+</script>
+</body>
+</html>
